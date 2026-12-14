@@ -69,6 +69,8 @@ body.playing canvas#game { display: block; }
 .tagline { margin-top: 14px; color: #fff; font-weight: 700; font-size: clamp(13px, 2.8vh, 20px); text-shadow: 0 2px 0 var(--ink), 0 0 8px rgba(0,0,0,0.6); }
 .menu-buttons { display: flex; flex-direction: column; gap: 2px; align-items: center; }
 .menu-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; width: 100%; max-width: 300px; }
+.menu-grid .btn { font-size: clamp(14px, 3vh, 18px); padding: 7px 6px; }
 .version { position: absolute; right: 8px; bottom: 4px; padding: 6px; z-index: 5; font-size: 12px; color: #fff; text-shadow: 0 1px 2px #000; }
 
 /* barra superior */
@@ -82,6 +84,51 @@ body.playing canvas#game { display: block; }
 .mode-toggle .btn.on { --c1: #ffe36a; --c2: #ffb81f; --sh: #b87a00; color: var(--ink); text-shadow: none; }
 
 /* FASES */
+.world-title { text-align: center; line-height: 1; }
+.world-title small { display: block; font-size: 0.55em; color: var(--yellow); }
+.world-dots { display: flex; gap: 4px; justify-content: center; padding: 6px 10px 0; flex-wrap: wrap; }
+.world-dots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: #3a2a1a; cursor: pointer; }
+.world-dots i.done { background: #7ee07a; } .world-dots i.cur { background: var(--yellow); transform: scale(1.3); } .world-dots i.lock { opacity: 0.4; }
+.lvl .best { font-size: 10px; color: #bde0ff; }
+.coins .gear-ico { font-size: 18px; } .coins { color: var(--yellow); }
+
+/* LOJA */
+.shop-hint { padding: 6px max(16px, env(safe-area-inset-left)) 0; font-size: 13px; color: var(--muted); font-weight: 400; }
+.shop-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; padding: 8px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left)); overflow-y: auto; align-content: start; touch-action: pan-y; }
+.shop-item { background: linear-gradient(180deg, #6a4a32, #4a3426); border: 3px solid var(--ink); border-radius: 16px; padding: 8px 10px; display: flex; gap: 10px; align-items: center; box-shadow: 0 4px 0 var(--ink); }
+.shop-item .ico { font-size: 34px; width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.25); border-radius: 12px; }
+.shop-item .txt { flex: 1; min-width: 0; }
+.shop-item h3 { margin: 0; font-size: 16px; color: var(--yellow); text-shadow: 0 2px 0 var(--ink); }
+.shop-item p { margin: 2px 0; font-size: 12px; color: var(--muted); font-weight: 400; line-height: 1.2; }
+.shop-item .own { font-size: 12px; color: #bde0ff; }
+.shop-item .buy { display: flex; flex-direction: column; gap: 0; }
+.shop-item .buy .btn { margin-bottom: 6px; font-size: 13px; padding: 5px 8px; white-space: nowrap; }
+
+/* RANKING */
+.rank-body { flex: 1; display: flex; gap: 12px; padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); overflow: hidden; }
+.rank-side { width: 34%; display: flex; flex-direction: column; gap: 8px; }
+.rank-total { background: linear-gradient(180deg, #ffe36a, #ffb81f); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; padding: 6px 10px; text-align: center; box-shadow: 0 4px 0 var(--ink); }
+.rank-total small { display: block; font-size: 13px; } .rank-total b { font-size: clamp(22px, 6vh, 34px); }
+.rank-name { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); }
+.rank-name input { font: inherit; font-size: 17px; font-weight: 700; padding: 5px 10px; border: 3px solid var(--ink); border-radius: 12px; background: #fff8e0; color: var(--ink); user-select: text; -webkit-user-select: text; }
+.rank-stats { font-size: 13px; color: var(--muted); font-weight: 400; line-height: 1.5; }
+.rank-stats b { color: #fff; }
+.rank-list { flex: 1; overflow-y: auto; background: rgba(0,0,0,0.2); border: 3px solid var(--ink); border-radius: 16px; padding: 6px; touch-action: pan-y; }
+.rank-row { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 8px; align-items: center; padding: 5px 8px; border-bottom: 2px dashed rgba(255,255,255,0.1); font-size: 14px; }
+.rank-row .pos { font-weight: 700; font-size: 17px; color: var(--muted); text-align: center; }
+.rank-row:nth-child(1) .pos { color: #ffd23a; } .rank-row:nth-child(2) .pos { color: #e0e4ea; } .rank-row:nth-child(3) .pos { color: #e0a050; }
+.rank-row .sc { font-weight: 700; color: var(--yellow); }
+.rank-row .sub { font-size: 11px; }
+.rank-empty { padding: 20px; text-align: center; color: var(--muted); }
+
+/* BARRA DE PODERES */
+.power-bar { position: absolute; left: 0; bottom: 0; width: calc(100vw - var(--side)); height: 50px; display: flex; gap: 6px; align-items: center; justify-content: center; padding: 3px 6px; padding-left: max(6px, env(safe-area-inset-left)); }
+.pw { position: relative; width: 44px; height: 42px; border: 3px solid var(--ink); border-radius: 12px; background: linear-gradient(180deg, #8a6a4a, #5e4330); font-size: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 3px 0 var(--ink); overflow: hidden; }
+.pw:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.pw b { position: absolute; right: 1px; bottom: -1px; font-size: 12px; color: #fff; text-shadow: 0 1px 0 var(--ink), 0 0 3px var(--ink); }
+.pw.empty { filter: grayscale(1) brightness(0.55); }
+.pw .cd { position: absolute; left: 0; bottom: 0; width: 100%; background: rgba(0,0,0,0.6); pointer-events: none; }
+.pw.active { box-shadow: 0 0 0 3px var(--yellow), 0 3px 0 var(--ink); }
 .level-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 1fr; gap: 12px; padding: 14px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left)); overflow-y: auto; }
 .lvl { position: relative; border: 3px solid var(--ink); border-radius: 16px; padding: 6px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   background: linear-gradient(180deg, #8a6a4a, #5e4330); box-shadow: 0 5px 0 var(--ink); min-height: 96px; }

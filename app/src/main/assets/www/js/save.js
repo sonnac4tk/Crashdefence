@@ -5,7 +5,8 @@
   const KEY = 'crashdefence-save-v1';
 
   function defaults() {
-    return { unlocked: 1, stars: {}, best: {}, gears: 0, workshop: {}, sound: true, music: true, seenHelp: false, plays: 0, wins: 0, kills: 0, seen: {} };
+    return { unlocked: 1, stars: {}, best: {}, gears: 0, workshop: {}, sound: true, music: true, seenHelp: false, plays: 0, wins: 0, kills: 0, seen: {},
+      coins: 100, inv: { chuva: 1, gelo: 1, saco: 1 }, perm: {}, scores: {}, runs: [], name: '' };
   }
 
   const Save = {
@@ -23,6 +24,7 @@
     save() {
       try { G.localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* sem armazenamento */ }
     },
+    totalScore() { let s = 0; for (const k in this.data.scores) s += this.data.scores[k]; return s; },
     totalStars() { let s = 0; for (const k in this.data.stars) s += this.data.stars[k]; return s; }
   };
 

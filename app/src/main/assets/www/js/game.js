@@ -43,11 +43,18 @@
     this.lvIndex = lvIndex;
     this.lv = lvIndex + 1;
     this.L = CD.LEVELS[lvIndex];
-    const ws = (save && save.workshop) || {};
+    const ws = (save && save.workshop) || {}, pm = (save && save.perm) || {};
     this.bonus = {
-      start: (ws.bolso || 0) * 30, lives: (ws.barraco || 0) * 3, breakCut: (ws.marreta || 0) * 0.12,
-      sell: 0.6 + (ws.desmanche || 0) * 0.05, loot: (ws.garimpo || 0) * 0.08, cheap: (ws.pechincha || 0) * 0.04
+      start: (ws.bolso || 0) * 30 + (pm.cofre || 0) * 40, lives: (ws.barraco || 0) * 3 + (pm.muro || 0) * 2, breakCut: (ws.marreta || 0) * 0.12,
+      sell: 0.6 + (ws.desmanche || 0) * 0.05, loot: (ws.garimpo || 0) * 0.08, cheap: (ws.pechincha || 0) * 0.04,
+      dmg: 1 + (pm.dano || 0) * 0.05, rate: 1 + (pm.cadencia || 0) * 0.03, range: 1 + (pm.alcance || 0) * 0.03
     };
+    this.inv = (save && save.inv) || {};     // poderes no bolso (gasta direto do save)
+    this.powerCd = {};
+    this.turboT = 0; this.lootT = 0;
+    this.canRevive = !!(save && save.inv && save.inv.revive > 0);
+    this.revived = false;
+    this.score = 0; this.earlyCalls = 0;
     this.money = this.L.start + this.bonus.start;
     this.maxLives = CD.BASE_LIVES + this.bonus.lives;
     this.lives = this.maxLives;
@@ -130,6 +137,12 @@
   P.sellValue = function (tw) { return Math.floor(tw.spent * this.bonus.sell); };
   P.breakCost = function (t) { return Math.round(CD.PROPS[t.prop].cost * (1 + 0.1 * (this.lv - 1)) * (1 - this.bonus.breakCut)); };
   P.unlocked = function (w) { return w.unlock <= this.lv; };
+  // atributos com as melhorias permanentes da loja
+  P.statsFor = function (w, n) {
+    const s = CD.weaponStats(w, n);
+    s.dmg *= this.bonus.dmg; s.burn *= this.bonus.dmg; s.rate *= this.bonus.rate; s.range *= this.bonus.range;
+    return s;
+  };
 
   // ---------- ações do jogador ----------
   P.canBuild = function (c, r) { const t = this.tile(c, r); return !!t && t.t === 'ground' && !t.tower; };
@@ -141,7 +154,13 @@
     this.money -= cost;
     const tw = { id: this.uid++, w: w, lvl: 1, c: c, r: r, x: c + 0.5, y: r + 0.5, cd: 0.2, angle: -Math.PI / 2, mode: w.target || 'primeiro',
       spent: cost, target: null, rampT: 0, kills: 0, dmgDone: 0, anim: 0, pop: 0.35 };
-    tw.st = CD.weaponStats(w, 1);
+    if (this.inv.kit > 0 && !this.kitUsed) {
+      // Kit Inicial: a primeira arma da fase já nasce nível 3
+      this.kitUsed = true; this.inv.kit--; tw.lvl = 3;
+      this.floater(tw.x, tw.y - 0.5, 'KIT! NÍVEL 3', '#7ee07a', 1.2);
+      this.emit('kit');
+    }
+    tw.st = this.statsFor(w, tw.lvl);
     t.tower = tw;
     this.towers.push(tw);
     this.emit('build', { x: tw.x, y: tw.y });
@@ -152,7 +171,7 @@
     const cost = this.upCost(tw);
     if (this.money < cost) return false;
     this.money -= cost; tw.spent += cost; tw.lvl++;
-    tw.st = CD.weaponStats(tw.w, tw.lvl);
+    tw.st = this.statsFor(tw.w, tw.lvl);
     tw.pop = 0.4;
     this.emit('upgrade', { x: tw.x, y: tw.y, lvl: tw.lvl });
     this.floater(tw.x, tw.y - 0.5, tw.lvl >= 10 ? 'LENDÁRIA!' : 'NÍVEL ' + tw.lvl, tw.lvl >= 10 ? '#ffd23a' : '#7ee07a', tw.lvl >= 10 ? 1.4 : 1.1);
@@ -185,7 +204,7 @@
     this.fxAdd('debris', x, y, { life: 0.7, kind: kind });
     this.emit('broken', { x: x, y: y });
     if (CD.PROPS[kind].boom) {
-      const dmg = 60 * Math.pow(1.2, this.lv - 1);
+      const dmg = 60 * CD.lvScale(this.lv) * 1.3;
       for (const e of this.enemies) if (!e.air && !e.under && dist2(e.x, e.y, x, y) < 1.7 * 1.7) this.hurt(e, dmg, { ignoreArmor: true }, null);
       this.fxAdd('boom', x, y, { life: 0.6, r: 1.7 });
       this.emit('boom', { x: x, y: y, big: true });
@@ -210,7 +229,7 @@
     if (!this.canCallWave()) return false;
     if (this.state === 'between' && this.betweenT > 0) {
       const b = Math.ceil(this.betweenT * 2);
-      if (b > 0) { this.money += b; this.emit('early', { n: b }); }
+      if (b > 0) { this.money += b; this.score += b * 5; this.earlyCalls++; this.emit('early', { n: b }); }
     }
     const list = this.waves[this.wave];
     const t0 = this.time;
@@ -226,7 +245,7 @@
   P.spawn = function (id, routeIdx, w, at) {
     const E = CD.ENEMY[id];
     const route = E.air ? this.flyRoutes[routeIdx] : this.routes[routeIdx];
-    const mul = E.boss ? Math.pow(1.2, this.lv - 1) * (1 + 0.02 * this.waves.length) : CD.hpMul(this.lv, w);
+    const mul = E.boss ? CD.bossMul(this.lv, this.waves.length) : CD.hpMul(this.lv, w);
     const e = { id: this.uid++, E: E, hp: E.hp * mul, maxHp: E.hp * mul, route: route, ri: routeIdx, d: at || -0.3, air: !!E.air,
       x: 0, y: 0, dx: 1, dy: 0, slow: 0, stun: 0, burn: 0, burnT: 0, shred: 0, shredT: 0, magT: 0, loot: 0,
       under: false, cyc: Math.random() * 2, z: 0, jumpT: 0, ballT: 0, hitT: 0, anim: Math.random() * 10, w: w };
@@ -239,6 +258,7 @@
   // dano em um bicho; devolve dano causado
   P.hurt = function (e, dmg, o, tw) {
     if (e.dead || e.under) return 0;
+    if (e.shieldT > 0) { if (Math.random() < 0.1) this.floater(e.x, e.y - 0.6, 'TOIN!', '#bde8ff', 0.8); return 0; }
     o = o || {};
     let armor = e.E.armor * (e.ballT > 0 ? 3 : 1);
     if (o.pierceArmor) armor *= 0.4;
@@ -258,7 +278,8 @@
     e.dead = true;
     if (tw) tw.kills++;
     this.kills++;
-    const n = Math.max(1, Math.round(e.E.bounty * 1.5 * (1 + 0.08 * (this.lv - 1)) * (1 + this.bonus.loot) * (1 + e.loot)));
+    const n = Math.max(1, Math.round(e.E.bounty * CD.bountyMul(this.lv) * (1 + this.bonus.loot) * (1 + e.loot) * (this.lootT > 0 ? 2 : 1)));
+    this.score += Math.round(e.E.bounty * 10 * (1 + 0.05 * (this.lv - 1)));
     this.money += n;
     this.floater(e.x, e.y - 0.3, '+' + n, '#ffd23a', e.E.boss ? 1.6 : 0.9);
     this.fxAdd('splat', e.x, e.y, { life: 0.6, id: e.E.id, size: e.E.size, dx: e.dx });
@@ -269,6 +290,11 @@
         c.hp = c.maxHp = c.maxHp * 0.6;
       }
       this.floater(e.x, e.y - 0.6, 'FILHOTES!', '#ff9ad5');
+    }
+    if (e.E.burst) {
+      const b = e.E.burst;
+      for (let k = 0; k < b.length; k += 2) for (let i = 0; i < b[k + 1]; i++) this.spawn(b[k], e.ri, Math.max(1, this.wave), e.d - 0.2 - i * 0.25);
+      this.floater(e.x, e.y - 0.8, 'ESPALHOU CUPIM!', '#ff9ad5', 1.3);
     }
   };
 
@@ -299,11 +325,31 @@
         for (const o of this.enemies) if (!o.dead && o !== e && dist2(o.x, o.y, e.x, e.y) < 2.25) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * (o.E.boss ? 0.02 : 0.08)); any = true; }
         if (any) this.fxAdd('heal', e.x, e.y, { life: 0.6, r: 1.5 });
       }
-      if (E.summons && e.cyc > 4) {
+      if (E.summons && e.cyc > (E.summonT || 4)) {
         e.cyc = 0;
-        for (let i = 0; i < 2; i++) this.spawn(E.summons, e.ri, Math.max(1, this.wave), e.d + 0.3 + i * 0.3);
-        this.floater(e.x, e.y - 0.9, 'VEM, MINHAS FILHAS!', '#ff9ad5', 1.1);
+        for (let i = 0; i < (E.summonN || 2); i++) this.spawn(E.summons, e.ri, Math.max(1, this.wave), e.d + 0.3 + i * 0.3);
+        this.floater(e.x, e.y - 0.9, E.id === 'ferrugem' ? 'VEM, MINHAS FILHAS!' : E.id === 'reirato' ? 'GUARDAS!' : 'SOCORRO, AMIGOS!', '#ff9ad5', 1.1);
         this.emit('roar');
+      }
+      if (E.selfHeal) {
+        e.healCd = (e.healCd || 0) + dt;
+        if (e.healCd > 2) { e.healCd = 0; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * E.selfHeal); this.fxAdd('heal', e.x, e.y, { life: 0.6, r: 1 }); }
+      }
+      if (E.shield) {
+        e.shCd = (e.shCd || 0) + dt;
+        if (e.shieldT > 0) e.shieldT -= dt;
+        else if (e.shCd > 6) { e.shCd = 0; e.shieldT = 1.6; this.floater(e.x, e.y - 0.9, 'ESCUDO!', '#bde8ff', 1.1); this.emit('roar'); }
+      }
+      if (E.jammer) {
+        e.jamCd = (e.jamCd || 0) + dt;
+        if (e.jamCd > 5) {
+          e.jamCd = 0;
+          let n = 0;
+          for (const tw of this.towers) if (dist2(tw.x, tw.y, e.x, e.y) < 2.6 * 2.6) { tw.offT = 3; n++; }
+          this.fxAdd('zapring', e.x, e.y, { life: 0.6, r: 2.6 });
+          if (n) this.floater(e.x, e.y - 0.9, 'FERROADA! ' + n + ' armas desligadas', '#fff36a', 1.1);
+          this.emit('zap');
+        }
       }
       // movimento
       if (e.stun > 0) { e.stun -= dt; e.slow = 0; continue; }
@@ -366,7 +412,8 @@
       if (tw.pop > 0) tw.pop -= dt;
       if (tw.fire > 0) tw.fire -= dt;
       tw.anim += dt;
-      tw.cd -= dt;
+      if (tw.offT > 0) { tw.offT -= dt; tw.target = null; tw.active = false; continue; }
+      tw.cd -= dt * (this.turboT > 0 ? 1.6 : 1);
       const kind = w.kind;
       // efeitos contínuos (lentidão, ímã)
       if (kind === 'aura' || kind === 'magnet') {
@@ -597,6 +644,28 @@
           keep.push(s);
           break;
         }
+        case 'rain': {
+          s.h -= dt * 9;
+          if (s.h <= 0) {
+            this.splashAt(s.tx, s.ty, s.r, s.dmg, { ignoreArmor: true }, null);
+            for (const e of this.enemies) if (e.air && !e.dead && dist2(e.x, e.y, s.tx, s.ty) < s.r * s.r) this.hurt(e, s.dmg, { ignoreArmor: true }, null);
+            this.fxAdd('boom', s.tx, s.ty, { life: 0.5, r: s.r });
+            this.emit('boom', { big: true });
+            continue;
+          }
+          keep.push(s); break;
+        }
+        case 'dog': {
+          s.spin += dt * 14;
+          s.d -= s.sp * dt;
+          const p = posAt(s.route, s.d); s.x = p.x; s.y = p.y; s.dx = -p.dx;
+          for (const e of this.enemies) {
+            if (s.hit.has(e) || e.air || e.under || e.dead) continue;
+            if (dist2(e.x, e.y, s.x, s.y) < 0.5 * 0.5) { s.hit.add(e); this.hurt(e, s.dmg * (e.E.boss ? 0.5 : 1), { ignoreArmor: true }, null); if (!e.dead) e.stun = Math.max(e.stun, e.E.boss ? 0.3 : 1); this.floater(e.x, e.y - 0.5, 'NHAC!', '#fff', 0.8); }
+          }
+          if (s.d > -0.5) keep.push(s);
+          break;
+        }
         case 'tire': {
           s.spin += dt * 12;
           if (s.drop > 0) {
@@ -629,7 +698,7 @@
 
   // ---------- passo do jogo ----------
   P.update = function (dt) {
-    if (this.state === 'won' || this.state === 'lost') return;
+    if (this.state === 'won' || this.state === 'lost' || this.state === 'down') return;
     this.time += dt;
     // nascimentos
     while (this.spawnQ.length && this.spawnQ[0].at <= this.time) {
@@ -646,7 +715,13 @@
     for (const f of this.floaters) f.t += dt;
     this.floaters = this.floaters.filter(f => f.t < f.life);
 
-    if (this.lives <= 0) { this.state = 'lost'; this.emit('lose'); return; }
+    if (this.turboT > 0) this.turboT -= dt;
+    if (this.lootT > 0) this.lootT -= dt;
+    for (const k in this.powerCd) if (this.powerCd[k] > 0) this.powerCd[k] -= dt;
+    if (this.lives <= 0) {
+      if (this.canRevive && !this.revived) { this.state = 'down'; this.emit('down'); return; }
+      this.state = 'lost'; this.emit('lose'); return;
+    }
     if (this.state === 'wave' && this.spawnQ.length === 0 && this.enemies.length === 0) {
       if (this.wave >= this.waves.length) { this.state = 'won'; this.emit('win'); return; }
       const bonus = 20 + this.wave * 6;
@@ -659,6 +734,63 @@
       this.betweenT -= dt;
       if (this.betweenT <= 0) this.callWave();
     }
+  };
+
+  // Segunda Chance: o barraco levanta e os bichos levam um susto
+  P.revive = function () {
+    this.revived = true;
+    this.lives = 10;
+    for (const e of this.enemies) { e.d = Math.max(-0.3, e.d - 5); e.stun = Math.max(e.stun, 2); }
+    this.state = 'wave';   // só dá pra cair durante uma onda
+    this.fxAdd('boom', this.base.x, this.base.y, { life: 0.8, r: 3 });
+    this.floater(this.base.x, this.base.y - 0.8, 'SEGUNDA CHANCE!', '#ff9ad5', 1.5);
+  };
+  P.giveUp = function () { this.state = 'lost'; this.emit('lose'); };
+
+  // ---------- poderes especiais ----------
+  P.powerReady = function (id) { return (this.inv[id] || 0) > 0 && !(this.powerCd[id] > 0) && (this.state === 'wave' || this.state === 'between' || this.state === 'ready'); };
+  P.usePower = function (id) {
+    if (!this.powerReady(id)) return false;
+    const P0 = CD.POWER[id];
+    const sc = CD.lvScale(this.lv);
+    switch (id) {
+      case 'chuva': {
+        const alive = this.enemies.filter(e => !e.under);
+        for (let i = 0; i < 8; i++) {
+          let x, y;
+          const e = alive[i % Math.max(1, alive.length)];
+          if (e) { x = e.x + (Math.random() - 0.5) * 0.6; y = e.y + (Math.random() - 0.5) * 0.6; }
+          else { const t = this.pathTiles[Math.floor(Math.random() * this.pathTiles.length)]; x = t.c + 0.5; y = t.r + 0.5; }
+          this.shots.push({ kind: 'rain', x: x, y: y, tx: x, ty: y, h: 6 + i * 0.8, dmg: 220 * sc, r: 1.3 });
+        }
+        this.floater(this.base.x, this.base.y - 1, 'CHUVA DE SUCATA!', '#ffcd38', 1.4);
+        break;
+      }
+      case 'gelo':
+        for (const e of this.enemies) e.stun = Math.max(e.stun, e.E.boss ? 1.5 : 4);
+        this.fxAdd('frostall', COLS / 2, ROWS / 2, { life: 1 });
+        break;
+      case 'turbo': this.turboT = 15; break;
+      case 'cachorro':
+        for (const rt of this.routes) this.shots.push({ kind: 'dog', route: rt, d: rt.len - 0.3, sp: 4.5, dmg: 160 * sc, hit: new Set(), x: this.base.x, y: this.base.y, spin: 0 });
+        this.floater(this.base.x, this.base.y - 0.8, 'AU AU AU!', '#fff', 1.4);
+        break;
+      case 'imapara': this.lootT = 20; break;
+      case 'conserto': this.lives += 5; this.floater(this.base.x, this.base.y - 0.8, '+5 ❤', '#7ee07a', 1.4); break;
+      case 'saco': { const n = Math.round(150 * CD.bountyMul(this.lv) / 1.5); this.money += n; this.floater(this.base.x, this.base.y - 0.8, '+' + n, '#ffd23a', 1.4); break; }
+    }
+    this.inv[id]--;
+    this.powerCd[id] = P0.cd;
+    this.powersUsed = (this.powersUsed || 0) + 1;
+    this.emit('power', { id: id });
+    return true;
+  };
+
+  // pontuação final da fase
+  P.finalScore = function () {
+    let s = this.score;
+    if (this.state === 'won') s += this.lives * 100 + this.stars() * 1000 + Math.round(1000 * (1 + 0.05 * (this.lv - 1)));
+    return Math.round(s);
   };
 
   P.stars = function () {

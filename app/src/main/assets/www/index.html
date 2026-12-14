@@ -21,8 +21,12 @@
       </div>
       <div class="menu-buttons">
         <button class="btn big primary" data-go="levels">▶ JOGAR</button>
-        <button class="btn big" data-go="workshop">🔧 OFICINA DO VOVÔ</button>
-        <button class="btn big" data-go="almanac">📖 ALMANAQUE</button>
+        <div class="menu-grid">
+          <button class="btn" data-go="shop">🛒 LOJA</button>
+          <button class="btn" data-go="workshop">🔧 OFICINA</button>
+          <button class="btn" data-go="ranking">🏆 RANKING</button>
+          <button class="btn" data-go="almanac">📖 ALMANAQUE</button>
+        </div>
         <div class="menu-row">
           <button class="btn small" id="soundBtn">Som</button>
           <button class="btn small" id="musicBtn">Música</button>
@@ -38,10 +42,13 @@
   <section id="levels" class="screen">
     <header class="topbar">
       <button class="btn icon" data-go="back">←</button>
-      <h2>Escolha a fase</h2>
-      <div class="stars-total" id="starsTotal">★ 0/30</div>
-      <div class="gears"><span class="gear-ico">⚙</span><span class="gear-val">0</span></div>
+      <button class="btn icon" id="worldPrev">◀</button>
+      <h2 id="worldTitle" class="world-title">Mundo 1</h2>
+      <button class="btn icon" id="worldNext">▶</button>
+      <div class="stars-total" id="starsTotal">★ 0</div>
+      <div class="gears coins"><span class="gear-ico">🪙</span><span class="coin-val">0</span></div>
     </header>
+    <div id="worldDots" class="world-dots"></div>
     <div id="levelGrid" class="level-grid"></div>
   </section>
 
@@ -56,6 +63,42 @@
       <div class="ws-tip"><canvas id="wsVovo" width="160" height="160"></canvas>
         <p>"Cada estrela que você ganha vira <b>3 engrenagens</b> (e mais 1 por vitória). Com elas eu melhoro tudo aqui pra sempre!"</p></div>
       <div id="wsList" class="ws-list"></div>
+    </div>
+  </section>
+
+  <!-- LOJA -->
+  <section id="shop" class="screen">
+    <header class="topbar">
+      <button class="btn icon" data-go="back">←</button>
+      <h2>Loja do Vovô</h2>
+      <div class="mode-toggle">
+        <button class="btn small" id="tabPow">💥 Poderes</button>
+        <button class="btn small" id="tabExt">💖 Extras</button>
+        <button class="btn small" id="tabPerm">🛠 Melhorias</button>
+      </div>
+      <div class="gears coins"><span class="gear-ico">🪙</span><span class="coin-val">0</span></div>
+    </header>
+    <div id="shopHint" class="shop-hint"></div>
+    <div id="shopList" class="shop-list"></div>
+  </section>
+
+  <!-- RANKING -->
+  <section id="ranking" class="screen">
+    <header class="topbar">
+      <button class="btn icon" data-go="back">←</button>
+      <h2>Ranking</h2>
+      <div class="mode-toggle">
+        <button class="btn small" id="tabRuns">🏆 Melhores partidas</button>
+        <button class="btn small" id="tabRec">📋 Recordes por fase</button>
+      </div>
+    </header>
+    <div class="rank-body">
+      <div class="rank-side">
+        <div class="rank-total"><small>Pontuação total</small><b id="rankTotal">0</b></div>
+        <label class="rank-name">Seu nome:<input id="playerName" maxlength="14" placeholder="Sucateiro"></label>
+        <div id="rankStats" class="rank-stats"></div>
+      </div>
+      <div id="rankList" class="rank-list"></div>
     </div>
   </section>
 
@@ -90,6 +133,7 @@
       </div>
       <div id="panel" class="panel-ctx"></div>
     </aside>
+    <div id="powerBar" class="power-bar"></div>
     <div id="banner" class="banner"></div>
   </section>
 
@@ -112,6 +156,18 @@
         <p id="introMsg"></p>
         <div id="introBugs" class="intro-bugs"></div>
         <button class="btn big primary" id="introGo">Bora defender! ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEGUNDA CHANCE -->
+  <section id="revive" class="overlay">
+    <div class="panel">
+      <h2>O barraco caiu!</h2>
+      <p class="reason">Usar uma <b>Segunda Chance</b> 💖? O barraco volta com 10 de vida e os bichos levam um susto. (Você tem <b id="reviveN">1</b>)</p>
+      <div class="res-buttons">
+        <button class="btn danger" id="reviveNo">Desistir</button>
+        <button class="btn primary" id="reviveYes">💖 Usar!</button>
       </div>
     </div>
   </section>
@@ -144,6 +200,8 @@
         <li>Alguns bichos <b>voam</b>: armas marcadas com "só chão" não acertam eles (a não ser que um Ímã puxe eles para baixo).</li>
         <li>Toque em <b>▶ ONDA</b> para chamar a próxima onda. Chamar antes da hora dá <b>parafusos de bônus</b>.</li>
         <li>Ganhe <b>estrelas</b> (sem perder vida = 3★) e troque as <b>engrenagens</b> por melhorias na <b>Oficina do Vovô</b>.</li>
+        <li>Cada fase dá <b>pontos</b> (bichos, vida que sobrou, estrelas, chamar onda antes). Os pontos viram <b>moedas 🪙</b> para a <b>Loja</b>: poderes especiais (Chuva de Sucata, Congelador, Turbo, o cachorro Totó…), Segunda Chance e melhorias permanentes.</li>
+        <li>Use os <b>poderes</b> na barra embaixo do mapa. São <b>210 fases</b> em 21 mundos, e a cada 10 fases tem um <b>CHEFÃO</b>. Veja seus recordes no <b>Ranking</b>.</li>
         <li>No computador: <b>Espaço</b> chama a onda, <b>1/2/3</b> muda a velocidade e <b>Esc</b> pausa.</li>
       </ul>
       <div class="help-foot"><button class="btn big primary" id="helpClose">Entendi! ▶</button></div>

@@ -23,6 +23,8 @@
     if (id === 'levels') { Audio.playMusic('musica_menu'); renderLevels(); }
     if (id === 'workshop') { Audio.playMusic('musica_menu'); renderWorkshop(); }
     if (id === 'almanac') { Audio.playMusic('musica_menu'); renderAlmanac(); }
+    if (id === 'shop') { Audio.playMusic('musica_menu'); renderShop(); }
+    if (id === 'ranking') { Audio.playMusic('musica_menu'); renderRanking(); }
   }
   function back() { const prev = history.pop() || 'menu'; show(prev, false); }
   function overlay(id, on) { $('#' + id).classList.toggle('active', !!on); }
@@ -111,19 +113,46 @@
   // ---------------------------------------------------------------------------
   // MAPA DE FASES
   // ---------------------------------------------------------------------------
-  function updateGears() { $$('.gear-val').forEach(e => { e.textContent = save.gears; }); }
+  function updateGears() {
+    $$('.gear-val').forEach(e => { e.textContent = save.gears; });
+    $$('.coin-val').forEach(e => { e.textContent = fmt(save.coins); });
+  }
+  let world = -1;
+  $('#worldPrev').addEventListener('click', () => { Audio.on('click'); setWorld(world - 1); });
+  $('#worldNext').addEventListener('click', () => { Audio.on('click'); setWorld(world + 1); });
+  function setWorld(w) {
+    const maxW = CD.WORLDS.length - 1;
+    world = Math.max(0, Math.min(maxW, w));
+    renderLevels();
+  }
   function renderLevels() {
     updateGears();
+    if (world < 0) world = CD.worldOf(Math.min(save.unlocked, CD.TOTAL_LEVELS));
+    const W = CD.WORLDS[world];
     $('#starsTotal').textContent = '★ ' + Save.totalStars() + '/' + CD.TOTAL_LEVELS * 3;
+    $('#worldTitle').innerHTML = 'Mundo ' + (world + 1) + '<small>' + W.name + '</small>';
+    $('#worldPrev').classList.toggle('off', world === 0);
+    $('#worldNext').classList.toggle('off', world === CD.WORLDS.length - 1);
+    const dots = $('#worldDots'); dots.innerHTML = '';
+    CD.WORLDS.forEach((w, i) => {
+      const d = document.createElement('i');
+      const done = save.stars[(i + 1) * 10] > 0, lock = i * 10 + 1 > save.unlocked;
+      d.className = (i === world ? 'cur' : done ? 'done' : lock ? 'lock' : '');
+      d.title = w.name;
+      d.addEventListener('click', () => { Audio.on('click'); setWorld(i); });
+      dots.appendChild(d);
+    });
     const grid = $('#levelGrid'); grid.innerHTML = '';
-    CD.LEVELS.forEach((L, i) => {
+    for (let i = world * 10; i < Math.min(CD.LEVELS.length, world * 10 + 10); i++) {
+      const L = CD.LEVELS[i];
       const n = i + 1, lock = n > save.unlocked, st = save.stars[n] || 0;
       const d = document.createElement('div');
       d.className = 'lvl' + (lock ? ' locked' : '') + (L.boss ? ' boss' : '');
       d.innerHTML = '<div class="num">' + n + '</div>';
       const newest = L.boss || L.pool.filter(id => !(i > 0 && CD.LEVELS[i - 1].pool.includes(id)))[0] || L.pool[0];
       d.appendChild(icon('enemy', newest, 96));
-      d.insertAdjacentHTML('beforeend', '<div class="nm">' + L.name + '</div><div class="st">' + '<b>★</b>'.repeat(st) + '★'.repeat(3 - st) + '</div>');
+      const best = save.scores[n] ? '<div class="best">🏆 ' + fmt(save.scores[n]) + '</div>' : '';
+      d.insertAdjacentHTML('beforeend', '<div class="nm">' + (L.boss ? '👑 ' : '') + L.name + '</div><div class="st">' + '<b>★</b>'.repeat(st) + '★'.repeat(3 - st) + '</div>' + best);
       d.addEventListener('click', () => {
         Audio.init(); Audio.resume();
         if (lock) { Audio.on('error'); toast('Vença a fase ' + (n - 1) + ' primeiro!'); return; }
@@ -131,6 +160,97 @@
         startLevel(i);
       });
       grid.appendChild(d);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // LOJA DO VOVÔ
+  // ---------------------------------------------------------------------------
+  let shopTab = 'pow';
+  $('#tabPow').addEventListener('click', () => { Audio.on('click'); shopTab = 'pow'; renderShop(); });
+  $('#tabExt').addEventListener('click', () => { Audio.on('click'); shopTab = 'ext'; renderShop(); });
+  $('#tabPerm').addEventListener('click', () => { Audio.on('click'); shopTab = 'perm'; renderShop(); });
+  function shopItem(ico, name, desc, own, buttons) {
+    const d = document.createElement('div'); d.className = 'shop-item';
+    d.innerHTML = '<div class="ico">' + ico + '</div><div class="txt"><h3>' + name + '</h3><p>' + desc + '</p><div class="own">' + own + '</div></div><div class="buy"></div>';
+    const b = d.querySelector('.buy');
+    for (const bt of buttons) {
+      const e = document.createElement('button');
+      e.className = 'btn small ' + (bt.off ? 'off' : 'green');
+      e.innerHTML = bt.label;
+      e.addEventListener('click', () => {
+        if (bt.off) { Audio.on('error'); toast(bt.why || 'Faltam moedas 🪙'); return; }
+        bt.act(); Audio.on('buy'); Save.save(); renderShop();
+      });
+      b.appendChild(e);
+    }
+    return d;
+  }
+  function buyBtns(id, price) {
+    const out = [];
+    for (const q of [1, 5]) {
+      const cost = q === 5 ? Math.round(price * 4.5) : price;
+      out.push({ label: (q > 1 ? 'x5 ' : 'x1 ') + '🪙' + fmt(cost), off: save.coins < cost, act: () => { save.coins -= cost; save.inv[id] = (save.inv[id] || 0) + q; toast('Comprou ' + q + 'x ' + (CD.POWER[id] || CD.EXTRAS.find(e => e.id === id)).name + '!'); } });
+    }
+    return out;
+  }
+  function renderShop() {
+    updateGears();
+    $('#tabPow').classList.toggle('on', shopTab === 'pow');
+    $('#tabExt').classList.toggle('on', shopTab === 'ext');
+    $('#tabPerm').classList.toggle('on', shopTab === 'perm');
+    const list = $('#shopList'); list.innerHTML = '';
+    const hint = $('#shopHint');
+    if (shopTab === 'pow') {
+      hint.innerHTML = 'Poderes ficam no bolso e são usados na <b>barra embaixo do mapa</b> durante a fase. Ganhe moedas 🪙 fazendo pontos nas fases (100 pontos = 1 moeda).';
+      for (const p of CD.POWERS) list.appendChild(shopItem(p.icon, p.name, p.desc + ' <i>(recarga ' + p.cd + 's)</i>', 'No bolso: <b>' + (save.inv[p.id] || 0) + '</b>', buyBtns(p.id, p.price)));
+    } else if (shopTab === 'ext') {
+      hint.innerHTML = 'Recursos extras que ajudam nas fases mais difíceis. São gastos automaticamente.';
+      for (const p of CD.EXTRAS) list.appendChild(shopItem(p.icon, p.name, p.desc, 'No bolso: <b>' + (save.inv[p.id] || 0) + '</b>', buyBtns(p.id, p.price)));
+      const gp = 10, gc = 60;
+      list.appendChild(shopItem('⚙', 'Caixa de Engrenagens', 'Troca moedas por ' + gp + ' engrenagens para gastar na Oficina do Vovô.', 'Engrenagens: <b>' + save.gears + '</b>',
+        [{ label: '🪙' + gc, off: save.coins < gc, act: () => { save.coins -= gc; save.gears += gp; toast('+' + gp + ' engrenagens ⚙'); } }]));
+    } else {
+      hint.innerHTML = 'Melhorias <b>permanentes</b>: valem para todas as fases, para sempre.';
+      for (const p of CD.PERMS) {
+        const n = save.perm[p.id] || 0, max = n >= p.max, cost = CD.permCost(p, n);
+        const bar = '▰'.repeat(n) + '▱'.repeat(p.max - n);
+        list.appendChild(shopItem('🛠', p.name, p.desc + ' (por nível)', '<span style="letter-spacing:-1px">' + bar + '</span> ' + n + '/' + p.max,
+          [max ? { label: 'MÁXIMO', off: true, why: 'Já está no máximo!' } : { label: '🪙' + fmt(cost), off: save.coins < cost, act: () => { save.coins -= cost; save.perm[p.id] = n + 1; toast(p.name + ' nível ' + (n + 1) + '!'); } }]));
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // RANKING
+  // ---------------------------------------------------------------------------
+  let rankTab = 'runs';
+  $('#tabRuns').addEventListener('click', () => { Audio.on('click'); rankTab = 'runs'; renderRanking(); });
+  $('#tabRec').addEventListener('click', () => { Audio.on('click'); rankTab = 'rec'; renderRanking(); });
+  const nameIn = $('#playerName');
+  nameIn.addEventListener('input', () => { save.name = nameIn.value.trim().slice(0, 14); Save.save(); });
+  nameIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') nameIn.blur(); });
+  function renderRanking() {
+    $('#tabRuns').classList.toggle('on', rankTab === 'runs');
+    $('#tabRec').classList.toggle('on', rankTab === 'rec');
+    nameIn.value = save.name || '';
+    $('#rankTotal').textContent = fmt(Save.totalScore());
+    const levelsDone = Object.keys(save.scores).length;
+    $('#rankStats').innerHTML =
+      'Fases vencidas: <b>' + Object.keys(save.stars).filter(k => save.stars[k] > 0).length + '/' + CD.TOTAL_LEVELS + '</b><br>' +
+      'Estrelas: <b>' + Save.totalStars() + '</b><br>' +
+      'Bichos esmagados: <b>' + fmt(save.kills) + '</b><br>' +
+      'Partidas: <b>' + save.plays + '</b> · Vitórias: <b>' + save.wins + '</b><br>' +
+      'Fases com recorde: <b>' + levelsDone + '</b>';
+    const list = $('#rankList'); list.innerHTML = '';
+    let rows = [];
+    if (rankTab === 'runs') rows = save.runs.map(r => ({ a: (r.name || 'Sucateiro'), b: 'Fase ' + r.lv + ' · ' + (r.won ? '★'.repeat(r.stars) : 'derrota') + ' · ' + r.date, sc: r.score }));
+    else rows = Object.keys(save.scores).map(k => +k).sort((a, b) => a - b).map(n => ({ a: 'Fase ' + n + ' — ' + CD.LEVELS[n - 1].name, b: '★'.repeat(save.stars[n] || 0), sc: save.scores[n] }));
+    if (!rows.length) { list.innerHTML = '<div class="rank-empty">Ainda não tem pontuação. Vai lá esmagar uns bichos! 🪳</div>'; return; }
+    rows.forEach((r, i) => {
+      const d = document.createElement('div'); d.className = 'rank-row';
+      d.innerHTML = '<span class="pos">' + (rankTab === 'runs' ? (i + 1) + 'º' : '') + '</span><span>' + r.a + '<div class="sub">' + r.b + '</div></span><span></span><span class="sc">' + fmt(r.sc) + '</span>';
+      list.appendChild(d);
     });
   }
 
@@ -249,7 +369,8 @@
   function layout() {
     const side = $('#side');
     const sw = side.getBoundingClientRect().width || 220;
-    ren.resize(0, 0, Math.max(100, innerWidth - sw), innerHeight);
+    const pb = $('#powerBar').getBoundingClientRect().height || 50;
+    ren.resize(0, 0, Math.max(100, innerWidth - sw), Math.max(100, innerHeight - pb));
   }
   addEventListener('resize', () => { if (game) layout(); });
 
@@ -265,6 +386,8 @@
     layout();
     $('#speedBtn').textContent = '1x';
     panelSig = ''; renderPanel();
+    buildPowerBar();
+    overlay('revive', false);
     Audio.levelMusic(i + 1);
     save.plays++; Save.save();
     showIntro();
@@ -283,7 +406,7 @@
     if (L.boss) ids.push(L.boss);
     for (const id of ids) {
       const d = document.createElement('div');
-      const isNew = !prev.includes(id) && !(lvIndex === 9 && id === 'tatu');
+      const isNew = !prev.includes(id) && !(lvIndex === 9 && id === 'tatu') && !(lvIndex >= 10 && save.seen[id]);
       if (isNew) d.className = 'new';
       d.appendChild(icon('enemy', id, 88));
       d.insertAdjacentHTML('beforeend', '<span>' + (isNew ? 'NOVO!' : CD.ENEMY[id].name.split(' ')[0]) + '</span>');
@@ -295,6 +418,7 @@
       d.insertAdjacentHTML('beforeend', '<span>ARMA NOVA</span>');
       box.appendChild(d);
     }
+    for (const id of ids) save.seen[id] = 1;
     introOn = true;
     overlay('intro', true);
   }
@@ -382,7 +506,7 @@
   }
   function renderBuild() {
     const w = ui.preview;
-    const st = CD.weaponStats(w, 1);
+    const st = game.statsFor(w, 1);
     panel.insertAdjacentHTML('beforeend', '<div class="ttl">' + w.name + '</div>');
     const b = document.createElement('button');
     b.id = 'bBuild'; b.className = 'btn primary';
@@ -415,7 +539,7 @@
     panel.insertAdjacentHTML('beforeend', '<div class="ttl">' + w.name + '</div><div class="sub">Nível ' + tw.lvl + ' — ' + CD.LEVEL_TITLES[tw.lvl] + ' · ' + (w.hits === 'ga' ? '✈ chão e ar' : '⛔ só chão') + '</div>' +
       '<div class="lvlbar">' + Array.from({ length: 10 }, (_, i) => '<i class="' + (i < tw.lvl ? 'on' + (i >= 4 ? ' hi' : '') : '') + '"></i>').join('') + '</div>');
     const rows = statRows(w, tw.st);
-    const next = tw.lvl < 10 ? statRows(w, CD.weaponStats(w, tw.lvl + 1)) : null;
+    const next = tw.lvl < 10 ? statRows(w, game.statsFor(w, tw.lvl + 1)) : null;
     let html = '<div class="stats">';
     rows.forEach((r, i) => {
       const n = next && next.find(x => x[0] === r[0]);
@@ -497,12 +621,57 @@
   $('#restartBtn').addEventListener('click', () => { Audio.on('click'); overlay('pause', false); startLevel(lvIndex); });
   $('#quitBtn').addEventListener('click', () => { Audio.on('click'); overlay('pause', false); game = null; history = ['menu']; show('levels', false); });
   function setPause(on) {
-    if (!game || ending || introOn) return;
+    if (!game || ending || introOn || game.state === 'down') return;
     paused = on;
     overlay('pause', on);
     if (on) Audio.stopMusic(true); else Audio.levelMusic(lvIndex + 1);
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden && game && !paused) setPause(true); });
+
+  // ---------- barra de poderes ----------
+  const powerBar = $('#powerBar');
+  let powerEls = [];
+  function buildPowerBar() {
+    powerBar.innerHTML = ''; powerEls = [];
+    for (const p of CD.POWERS) {
+      const b = document.createElement('div'); b.className = 'pw'; b.title = p.name;
+      b.innerHTML = p.icon + '<b></b><div class="cd"></div>';
+      b.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault(); Audio.init(); Audio.resume();
+        if (!game || paused || ending) return;
+        const n = game.inv[p.id] || 0;
+        if (n <= 0) { Audio.on('error'); toast(p.name + ': compre na Loja do Vovô 🛒'); return; }
+        if (game.powerCd[p.id] > 0) { Audio.on('error'); toast(p.name + ' recarregando… ' + Math.ceil(game.powerCd[p.id]) + 's'); return; }
+        if (game.usePower(p.id)) Save.save();
+      });
+      powerBar.appendChild(b);
+      powerEls.push({ p: p, el: b, n: b.querySelector('b'), cd: b.querySelector('.cd'), sig: '' });
+    }
+  }
+  function updatePowerBar() {
+    for (const o of powerEls) {
+      const n = game.inv[o.p.id] || 0, cd = game.powerCd[o.p.id] > 0 ? game.powerCd[o.p.id] / o.p.cd : 0;
+      const act = (o.p.id === 'turbo' && game.turboT > 0) || (o.p.id === 'imapara' && game.lootT > 0);
+      const sig = n + '|' + Math.round(cd * 40) + '|' + act;
+      if (sig === o.sig) continue;
+      o.sig = sig;
+      o.n.textContent = n;
+      o.el.classList.toggle('empty', n <= 0);
+      o.el.classList.toggle('active', act);
+      o.cd.style.height = (cd * 100) + '%';
+    }
+  }
+  $('#reviveYes').addEventListener('click', () => {
+    if (!game || game.state !== 'down') return;
+    Audio.on('buy'); overlay('revive', false);
+    save.inv.revive = Math.max(0, (save.inv.revive || 0) - 1); Save.save();
+    game.revive(); paused = false;
+    banner('SEGUNDA CHANCE!<small>O barraco levantou!</small>');
+  });
+  $('#reviveNo').addEventListener('click', () => {
+    if (!game || game.state !== 'down') return;
+    Audio.on('click'); overlay('revive', false); paused = false; game.giveUp();
+  });
 
   function updateHud() {
     $('#hLives').textContent = game.lives;
@@ -530,6 +699,9 @@
         case 'bite': { ui.baseHurt = 1; const l = $('.stat.lives'); l.classList.remove('hurt'); void l.offsetWidth; l.classList.add('hurt'); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) { /* sem vibração */ } break; }
         case 'waveDone': toast('Onda ' + ev.n + ' derrotada! +' + ev.bonus + ' 🔩'); if (ui.mode === 'idle') renderPanel(); break;
         case 'early': toast('Chamou antes da hora: +' + ev.n + ' 🔩'); break;
+        case 'power': { const p = CD.POWER[ev.id]; banner(p.icon + ' ' + p.name.toUpperCase()); break; }
+        case 'kit': toast('🧰 Kit Inicial: a arma já nasceu nível 3!'); break;
+        case 'down': $('#reviveN').textContent = save.inv.revive || 0; paused = true; overlay('revive', true); break;
         case 'win': endLevel(true); break;
         case 'lose': endLevel(false); break;
       }
@@ -554,6 +726,15 @@
       if (n >= save.unlocked && n < CD.TOTAL_LEVELS) save.unlocked = n + 1;
     }
     save.kills += game.kills;
+    const score = game.finalScore();
+    const coins = CD.coinsFor(score, won);
+    save.coins += coins;
+    const prevBest = save.scores[n] || 0, record = won && score > prevBest;
+    if (record) save.scores[n] = score;
+    const d = new Date();
+    save.runs.push({ name: save.name || 'Sucateiro', lv: n, score: score, won: won, stars: stars, date: ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear() });
+    save.runs.sort((a, b) => b.score - a.score);
+    if (save.runs.length > 30) save.runs.length = 30;
     Save.save();
     setTimeout(() => {
       if (!game) return;
@@ -565,9 +746,10 @@
         '<div><span>Bichos derrotados</span><b>' + game.kills + '</b></div>' +
         '<div><span>Vida do barraco</span><b>' + game.lives + '/' + game.maxLives + '</b></div>' +
         '<div><span>Ondas</span><b>' + game.wave + '/' + game.waves.length + '</b></div>' +
-        '<div><span>Armas construídas</span><b>' + towers + '</b></div>' +
         (best ? '<div><span>Craque da fase</span><b>' + best.w.name + '</b></div>' : '') +
-        (won ? '<div class="tot"><span>Engrenagens ⚙</span><b>+' + gears + '</b></div>' : '');
+        '<div class="tot"><span>Pontos' + (record ? ' 🏆 RECORDE!' : '') + '</span><b>' + fmt(score) + '</b></div>' +
+        '<div><span>Moedas 🪙</span><b>+' + coins + '</b></div>' +
+        (won ? '<div><span>Engrenagens ⚙</span><b>+' + gears + '</b></div>' : '');
       const next = $('#resNext');
       next.style.display = won && n < CD.TOTAL_LEVELS ? '' : 'none';
       overlay('result', true);
@@ -593,6 +775,7 @@
     if ($('#help').classList.contains('active')) { overlay('help', false); return true; }
     if ($('#intro').classList.contains('active')) { $('#introGo').click(); return true; }
     if ($('#result').classList.contains('active')) { $('#resMenu').click(); return true; }
+    if ($('#revive').classList.contains('active')) { $('#reviveNo').click(); return true; }
     if (current === 'hud') {
       if (ui.sel) { select(null); return true; }
       setPause(!paused); return true;
@@ -628,6 +811,7 @@
         if (ui.tower && !game.towers.includes(ui.tower)) select(null);
         ren.draw(game, ui);
         updateHud();
+        updatePowerBar();
         refreshT -= dt;
         if (refreshT <= 0) { refreshT = 0.2; refreshPanel(); }
       }

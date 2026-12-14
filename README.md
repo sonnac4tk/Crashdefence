@@ -6,16 +6,27 @@ nenhum bicho chegar!
 
 ## Como funciona
 
-- **10 fases** com dificuldade crescente (8 a 20 ondas cada). Na fase 5 tem o chefão **Tatuzão Engole-Calota** e na
-  fase 10 a chefona final **Dona Ferrugem, a Traça-Rainha**.
+- **210 fases** em **21 mundos** (Ferro-Velho do Vovô, Lixão Eletrônico, Cemitério de Carros, Desmanche…),
+  com dificuldade crescente. As 10 primeiras são feitas à mão; as outras 200 são geradas com caminhos próprios,
+  cores próprias e cada vez mais bichos e rotas.
+- **A cada 10 fases tem um CHEFÃO** (e uma prévia na fase 5): Tatuzão Engole-Calota, Dona Ferrugem, Lagarta
+  Esteira (chama baratas), Escorpião Alicate (desliga armas), Morcegão Sucateiro (voa), Besourão Blindado
+  (escudo), Cupinzilla (explode em filhotes) e Rei-Rato Ratazana (se cura).
+- **Loja do Vovô** (paga com moedas 🪙 que vêm dos pontos): **poderes especiais** usados na barra embaixo do mapa
+  (Chuva de Sucata, Congelador Geral, Turbo nas Armas, Totó o Cachorro Bravo, Ímã de Parafusos, Conserto do
+  Barraco, Saco de Parafusos), **extras** (Segunda Chance, Kit Inicial, Caixa de Engrenagens) e **melhorias
+  permanentes** (dano, velocidade, alcance, parafusos iniciais e vida do barraco).
+- **Ranking de pontuação**: cada fase dá pontos (bichos, vida que sobrou, estrelas, ondas chamadas antes). O ranking
+  mostra a pontuação total, as melhores partidas e o recorde de cada fase. Ele fica salvo no aparelho
+  (um ranking online entre jogadores precisaria de um servidor).
 - **20 armas de sucata**, liberadas aos poucos, e **cada uma melhora até o nível 10**.
   No nível 5 ganha um **poder especial** e no nível 10 vira **LENDÁRIA** (base de ouro e +25% de dano).
   A aparência muda com o nível: palete de madeira → pneu → tambor → ouro.
 - **Tudo no cenário quebra**: geladeiras, Fuscas, pneus, sofás, TVs de tubo… Pague uns parafusos, desça a marreta e
   abra espaço para mais armas. Às vezes tem prêmio escondido (e os barris de óleo explodem nos bichos).
-- **14 bichos**: Cupim Lateiro, Traça Turbo, Lesma Ferrugenta, Barata Parafuseira, Mosquito Magnético (voa),
+- **20 bichos**: Cupim Lateiro, Traça Turbo, Lesma Ferrugenta, Barata Parafuseira, Mosquito Magnético (voa),
   Rato Roedor-de-Cano, Gafanhoto Saltador (pula), Besouro Rolamento (blindado), Minhoca Ímã (se enterra),
-  Caramujo Remendão (cura os outros), Cupim-Mamãe (solta filhotes), Mariposa Blindada (voa) e os dois chefões.
+  Caramujo Remendão (cura os outros), Cupim-Mamãe (solta filhotes), Mariposa Blindada (voa) e os chefões.
 - Cada fase vale até **3 estrelas** (3★ = nenhuma mordida no barraco). Estrelas viram **engrenagens** para a
   **Oficina do Vovô** (melhorias permanentes) e o **Almanaque** mostra todas as armas e bichos.
 - Mira de cada arma (primeiro, último, mais forte, mais perto), velocidade 1x/2x/3x e "chamar onda antes" com bônus.
@@ -59,7 +70,7 @@ app/src/main/java/com/crashdefence/game/MainActivity.kt  # app Android (WebView 
 app/src/main/java/com/crashdefence/game/Updater.kt       # procura versão nova e atualiza
 app/src/main/java/com/crashdefence/game/WebBundle.kt     # atualização leve (só o jogo, sem reinstalar)
 app/src/main/assets/www/                                 # o jogo (HTML5 Canvas + JavaScript)
-  js/data.js    # armas, bichos, cenário, as 10 fases, ondas e Oficina
+  js/data.js    # armas, bichos, cenário, fases (10 à mão + 200 geradas), ondas, Oficina e Loja
   js/game.js    # regras (sem desenho: dá para simular as fases sem tela)
   js/art.js     # toda a arte cartoon, desenhada no código
   js/render.js  # desenho do mapa, armas, bichos e efeitos

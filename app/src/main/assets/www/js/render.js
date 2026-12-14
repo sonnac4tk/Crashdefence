@@ -52,8 +52,8 @@
       if (t.t === 'path' || t.t === 'base') {
         const n = { u: isPath(c, r - 1) || (r === 0 && this._edge(g, c, r)), d: isPath(c, r + 1) || (r === ROWS - 1 && this._edge(g, c, r)),
           l: isPath(c - 1, r) || (c === 0 && this._edge(g, c, r)), r: isPath(c + 1, r) || (c === COLS - 1 && this._edge(g, c, r)) };
-        A.pathTile(ctx, c, r, seed, n);
-      } else A.ground(ctx, c, r, seed);
+        A.pathTile(ctx, c, r, seed, n, g.L.pal);
+      } else A.ground(ctx, c, r, seed, g.L.pal);
       ctx.restore();
     }
     // cerca de arame em volta do mapa
@@ -132,7 +132,7 @@
     };
     if (ui.tower) showRange(ui.tower.x, ui.tower.y, ui.tower.st.range, true);
     if (ui.preview && sel) {
-      const st = CD.weaponStats(ui.preview, 1);
+      const st = g.statsFor(ui.preview, 1);
       showRange(sel.c + 0.5, sel.r + 0.5, st.range, g.money >= g.buildCost(ui.preview));
       ctx.save(); ctx.globalAlpha = 0.65; ctx.translate(sel.c + 0.5, sel.r + 0.5);
       A.weapon(ctx, ui.preview.id, 1, { t: t, angle: -0.6 });
@@ -172,6 +172,7 @@
       }
     }
 
+    this._turbo = g.turboT > 0;
     for (const s of g.shots) this.drawShot(ctx, s, t);
     for (const f of g.fx) this.drawFx(ctx, f, t);
 
@@ -194,7 +195,11 @@
     ctx.save();
     ctx.translate(tw.x, tw.y);
     const st = { t: tw.anim + tw.id, angle: tw.angle, fire: tw.fire || 0, active: tw.active, pop: tw.pop, cdk: tw.w.kind === 'lob' ? 1 - Math.max(0, tw.cd) * tw.st.rate : 0 };
+    if (tw.offT > 0) ctx.filter = 'grayscale(1) brightness(0.7)';
     A.weapon(ctx, tw.w.id, tw.lvl, st);
+    ctx.filter = 'none';
+    if (tw.offT > 0) { A.text(ctx, 'zzz', 0.25, -0.35 - (tw.anim % 1) * 0.1, 0.22, '#fff36a'); }
+    if (this._turbo && !(tw.offT > 0)) { ctx.globalAlpha = 0.5 + Math.sin(tw.anim * 20) * 0.3; A.text(ctx, '⚡', -0.3, -0.3, 0.22, '#fff'); ctx.globalAlpha = 1; }
     // nível: pontinhos (1..10)
     const n = tw.lvl;
     if (n > 1) {
@@ -275,6 +280,27 @@
         for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = i % 2 ? 0.1 : 0.14; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
         ctx.closePath(); ctx.fillStyle = '#e0e4ea'; ctx.fill(); ctx.lineWidth = 0.02; ctx.strokeStyle = INK; ctx.stroke();
         A.circ(ctx, 0, 0, 0.04, '#e8445a', false);
+        break;
+      }
+      case 'rain': {
+        A.ell(ctx, s.tx, s.ty + 0.1, 0.25 * (1 - s.h / 14), 0.08, 'rgba(0,0,0,0.3)', false);
+        ctx.translate(s.tx, s.ty - s.h * 0.5); ctx.rotate(s.h);
+        const k = Math.floor(s.r * 10 + s.tx * 3) % 3;
+        if (k === 0) { A.rrect(ctx, -0.2, -0.15, 0.4, 0.3, 0.04, '#e6ecef', INK, 0.035); A.line(ctx, -0.2, -0.04, 0.2, -0.04, INK, 0.025); }
+        else if (k === 1) { A.circ(ctx, 0, 0, 0.18, '#2b2b33', INK, 0.035); A.circ(ctx, 0, 0, 0.07, '#9aa4b0', false); }
+        else { A.rrect(ctx, -0.14, -0.2, 0.28, 0.4, 0.05, '#d8433a', INK, 0.035); }
+        break;
+      }
+      case 'dog': {
+        ctx.translate(s.x, s.y - 0.1 - Math.abs(Math.sin(s.spin)) * 0.08);
+        if ((s.dx || 0) < 0) ctx.scale(-1, 1);
+        A.ell(ctx, 0, 0, 0.22, 0.13, '#d8a060', INK, 0.035);
+        A.circ(ctx, 0.2, -0.1, 0.12, '#d8a060', INK, 0.035);
+        A.ell(ctx, 0.14, -0.18, 0.05, 0.08, '#8b5e34', INK, 0.025);
+        A.circ(ctx, 0.24, -0.13, 0.025, INK, false);
+        A.poly(ctx, [0.26, -0.04, 0.34, -0.06, 0.3, 0.0], '#fff', INK, 0.015);
+        for (let i = 0; i < 4; i++) A.line(ctx, -0.14 + i * 0.09, 0.1, -0.14 + i * 0.09 + Math.sin(s.spin + i) * 0.06, 0.2, INK, 0.035);
+        A.line(ctx, -0.22, -0.02, -0.32, -0.14 + Math.sin(s.spin * 2) * 0.05, INK, 0.035);
         break;
       }
       case 'tire': {
@@ -386,6 +412,13 @@
         A.line(ctx, f.x, f.y - 0.1, f.tx, f.ty, 'rgba(255,106,213,0.6)', 0.18 * (1 - k));
         A.line(ctx, f.x, f.y - 0.1, f.tx, f.ty, '#fff', 0.05);
         for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(f.tx, f.ty, 0.1 + i * 0.1 + k * 0.2, 0, Math.PI * 2); ctx.strokeStyle = '#ff6ad5'; ctx.lineWidth = 0.03; ctx.stroke(); }
+        break;
+      }
+      case 'frostall': {
+        ctx.globalAlpha = (1 - k) * 0.45;
+        ctx.fillStyle = '#bde8ff'; ctx.fillRect(0, 0, COLS, ROWS);
+        ctx.globalAlpha = (1 - k);
+        for (let i = 0; i < 18; i++) A.text(ctx, '❄', (i * 3.7) % COLS + 0.5, (i * 2.3) % ROWS + 0.5 - k, 0.5, '#fff');
         break;
       }
       case 'smoke': { ctx.globalAlpha = (1 - k) * 0.5; A.circ(ctx, f.x, f.y - 0.1 - k * 0.2, 0.05 + k * 0.1, '#ccc', false); break; }
