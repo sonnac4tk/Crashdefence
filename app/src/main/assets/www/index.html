@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2a1f1a">
+  <title>CrashDefence</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- MENU -->
+  <section id="menu" class="screen active">
+    <canvas id="menuBg" class="menu-bg"></canvas>
+    <div class="menu-wrap">
+      <div class="logo">
+        <div class="logo-top">CRASH</div>
+        <div class="logo-bottom">DEFENCE</div>
+        <div class="tagline">Defenda o ferro-velho dos bichos comedores de ferro!</div>
+      </div>
+      <div class="menu-buttons">
+        <button class="btn big primary" data-go="levels">▶ JOGAR</button>
+        <button class="btn big" data-go="workshop">🔧 OFICINA DO VOVÔ</button>
+        <button class="btn big" data-go="almanac">📖 ALMANAQUE</button>
+        <div class="menu-row">
+          <button class="btn small" id="soundBtn">Som</button>
+          <button class="btn small" id="musicBtn">Música</button>
+          <button class="btn small" id="helpBtn">Como jogar</button>
+          <button class="btn small" id="updateBtn" style="display:none">Atualizar</button>
+        </div>
+      </div>
+    </div>
+    <div id="version" class="version"></div>
+  </section>
+
+  <!-- FASES -->
+  <section id="levels" class="screen">
+    <header class="topbar">
+      <button class="btn icon" data-go="back">←</button>
+      <h2>Escolha a fase</h2>
+      <div class="stars-total" id="starsTotal">★ 0/30</div>
+      <div class="gears"><span class="gear-ico">⚙</span><span class="gear-val">0</span></div>
+    </header>
+    <div id="levelGrid" class="level-grid"></div>
+  </section>
+
+  <!-- OFICINA -->
+  <section id="workshop" class="screen">
+    <header class="topbar">
+      <button class="btn icon" data-go="back">←</button>
+      <h2>Oficina do Vovô</h2>
+      <div class="gears"><span class="gear-ico">⚙</span><span class="gear-val">0</span></div>
+    </header>
+    <div class="ws-body">
+      <div class="ws-tip"><canvas id="wsVovo" width="160" height="160"></canvas>
+        <p>"Cada estrela que você ganha vira <b>3 engrenagens</b> (e mais 1 por vitória). Com elas eu melhoro tudo aqui pra sempre!"</p></div>
+      <div id="wsList" class="ws-list"></div>
+    </div>
+  </section>
+
+  <!-- ALMANAQUE -->
+  <section id="almanac" class="screen">
+    <header class="topbar">
+      <button class="btn icon" data-go="back">←</button>
+      <h2>Almanaque</h2>
+      <div class="mode-toggle">
+        <button class="btn small" id="tabWeapons">🔫 Armas</button>
+        <button class="btn small" id="tabBugs">🐛 Bichos</button>
+      </div>
+    </header>
+    <div class="alm-body">
+      <div id="almGrid" class="alm-grid"></div>
+      <div id="almInfo" class="alm-info"></div>
+    </div>
+  </section>
+
+  <!-- PARTIDA: painel lateral -->
+  <section id="hud" class="screen hud">
+    <aside id="side" class="side">
+      <div class="side-top">
+        <div class="stat lives" title="Vida do barraco">❤ <b id="hLives">20</b></div>
+        <div class="stat money" title="Parafusos">🔩 <b id="hMoney">0</b></div>
+        <div class="stat wave">Onda <b id="hWave">0/0</b></div>
+      </div>
+      <div class="side-btns">
+        <button class="btn green" id="waveBtn">▶ ONDA</button>
+        <button class="btn small" id="speedBtn">1x</button>
+        <button class="btn icon" id="pauseBtn">❚❚</button>
+      </div>
+      <div id="panel" class="panel-ctx"></div>
+    </aside>
+    <div id="banner" class="banner"></div>
+  </section>
+
+  <!-- PAUSA -->
+  <section id="pause" class="overlay">
+    <div class="panel">
+      <h2>Pausado</h2>
+      <button class="btn big primary" id="resumeBtn">Continuar</button>
+      <button class="btn big" id="restartBtn">Reiniciar fase</button>
+      <button class="btn big danger" id="quitBtn">Sair da fase</button>
+    </div>
+  </section>
+
+  <!-- CONVERSA COM O VOVÔ (início da fase) -->
+  <section id="intro" class="overlay">
+    <div class="panel intro">
+      <canvas id="introVovo" width="200" height="200"></canvas>
+      <div class="intro-text">
+        <h2 id="introTitle">Fase 1</h2>
+        <p id="introMsg"></p>
+        <div id="introBugs" class="intro-bugs"></div>
+        <button class="btn big primary" id="introGo">Bora defender! ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTADO -->
+  <section id="result" class="overlay">
+    <div class="panel">
+      <h2 id="resTitle">Vitória!</h2>
+      <div id="resStars" class="res-stars"></div>
+      <p id="resReason" class="reason"></p>
+      <div id="resRows" class="res-rows"></div>
+      <div class="res-buttons">
+        <button class="btn" id="resMenu">☰ Fases</button>
+        <button class="btn" id="resRetry">↻ De novo</button>
+        <button class="btn primary" id="resNext">Próxima ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AJUDA -->
+  <section id="help" class="overlay">
+    <div class="panel help">
+      <h2>Como jogar</h2>
+      <ul>
+        <li>Os <b>bichos comedores de ferro</b> saem do buraco e andam pelo caminho até o <b>barraco do Vovô</b>. Cada mordida tira ❤.</li>
+        <li>Toque num <b>espaço vazio</b> do chão para escolher e construir uma <b>arma de sucata</b>. Elas atiram sozinhas.</li>
+        <li><b>Tudo no cenário quebra!</b> Toque numa geladeira, pneu, Fusca… e pague uns 🔩 para quebrar e abrir espaço. Às vezes tem prêmio escondido! Barris de óleo explodem.</li>
+        <li>Toque numa arma para <b>melhorar até o nível 10</b>. No nível 5 ela ganha um <b>poder especial</b> e no 10 vira <b>LENDÁRIA</b>.</li>
+        <li>Escolha a <b>mira</b> de cada arma: primeiro, último, mais forte ou mais perto.</li>
+        <li>Alguns bichos <b>voam</b>: armas marcadas com "só chão" não acertam eles (a não ser que um Ímã puxe eles para baixo).</li>
+        <li>Toque em <b>▶ ONDA</b> para chamar a próxima onda. Chamar antes da hora dá <b>parafusos de bônus</b>.</li>
+        <li>Ganhe <b>estrelas</b> (sem perder vida = 3★) e troque as <b>engrenagens</b> por melhorias na <b>Oficina do Vovô</b>.</li>
+        <li>No computador: <b>Espaço</b> chama a onda, <b>1/2/3</b> muda a velocidade e <b>Esc</b> pausa.</li>
+      </ul>
+      <div class="help-foot"><button class="btn big primary" id="helpClose">Entendi! ▶</button></div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

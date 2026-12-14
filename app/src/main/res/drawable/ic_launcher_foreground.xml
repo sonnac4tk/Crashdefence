@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- cano do canhão de lata -->
+    <path android:fillColor="#9AA4B0" android:strokeColor="#1E1712" android:strokeWidth="2.5"
+        android:pathData="M50,48 L78,36 L82,46 L54,58 Z" />
+    <path android:fillColor="#E8445A" android:strokeColor="#1E1712" android:strokeWidth="2"
+        android:pathData="M76,34 L84,31 L89,44 L81,47 Z" />
+    <!-- base: pneu -->
+    <path android:fillColor="#2B2B33" android:strokeColor="#1E1712" android:strokeWidth="2.5"
+        android:pathData="M54,72 m-22,0 a22,10 0 1,0 44,0 a22,10 0 1,0 -44,0" />
+    <!-- corpo: lata -->
+    <path android:fillColor="#7F8C99" android:strokeColor="#1E1712" android:strokeWidth="2.5"
+        android:pathData="M38,48 L70,48 L68,72 L40,72 Z" />
+    <path android:fillColor="#FFCD38" android:strokeColor="#1E1712" android:strokeWidth="2"
+        android:pathData="M40,56 L68,56 L67.5,62 L40.5,62 Z" />
+    <!-- parafusos -->
+    <path android:fillColor="#1E1712" android:pathData="M44,51 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 M64,51 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <!-- olhos (cômico) -->
+    <path android:fillColor="#FFFFFF" android:strokeColor="#1E1712" android:strokeWidth="1.5"
+        android:pathData="M48,67 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M60,67 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>
