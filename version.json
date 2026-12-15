@@ -1,0 +1,9 @@
+{
+  "versionCode": 3,
+  "versionName": "1.0.3",
+  "apkUrl": "https://raw.githubusercontent.com/sonnac4tk/Crashdefence/main/crashdefence.apk?v=3",
+  "webUrl": "https://raw.githubusercontent.com/sonnac4tk/Crashdefence/main/www.zip?v=3",
+  "webSha256": "23a9d73b3465959214204ed26a6a8462f7d41b291c6845830acb439205bacb5a",
+  "nativeHash": "6dc3711a0a7e987e",
+  "notes": "Contas: até 5 jogos salvos no aparelho"
+}
