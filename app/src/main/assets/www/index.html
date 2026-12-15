@@ -35,6 +35,7 @@
         </div>
       </div>
     </div>
+    <button class="btn small player-chip" data-go="profiles">👤 <span class="pname">Jogador</span> ▾</button>
     <div id="version" class="version"></div>
   </section>
 
@@ -82,6 +83,15 @@
     <div id="shopList" class="shop-list"></div>
   </section>
 
+  <!-- CONTAS / JOGOS SALVOS -->
+  <section id="profiles" class="screen">
+    <header class="topbar">
+      <button class="btn icon" data-go="back">←</button>
+      <h2>Contas <small class="sub-h">até 5 jogos salvos</small></h2>
+    </header>
+    <div id="profList" class="prof-list"></div>
+  </section>
+
   <!-- RANKING -->
   <section id="ranking" class="screen">
     <header class="topbar">
@@ -89,13 +99,14 @@
       <h2>Ranking</h2>
       <div class="mode-toggle">
         <button class="btn small" id="tabRuns">🏆 Melhores partidas</button>
-        <button class="btn small" id="tabRec">📋 Recordes por fase</button>
+        <button class="btn small" id="tabRec">📋 Recordes</button>
+        <button class="btn small" id="tabAll">👥 Entre contas</button>
       </div>
     </header>
     <div class="rank-body">
       <div class="rank-side">
         <div class="rank-total"><small>Pontuação total</small><b id="rankTotal">0</b></div>
-        <label class="rank-name">Seu nome:<input id="playerName" maxlength="14" placeholder="Sucateiro"></label>
+        <button class="btn small player-chip2" data-go="profiles">👤 <span class="pname">Jogador</span> · trocar</button>
         <div id="rankStats" class="rank-stats"></div>
       </div>
       <div id="rankList" class="rank-list"></div>
@@ -168,6 +179,30 @@
       <div class="res-buttons">
         <button class="btn danger" id="reviveNo">Desistir</button>
         <button class="btn primary" id="reviveYes">💖 Usar!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- NOME DA CONTA -->
+  <section id="nameDlg" class="overlay">
+    <div class="panel">
+      <h2 id="nameTitle">Nova conta</h2>
+      <input id="nameInput" class="name-input" maxlength="14" placeholder="Seu nome" autocomplete="off">
+      <div class="res-buttons">
+        <button class="btn" id="nameCancel">Cancelar</button>
+        <button class="btn primary" id="nameOk">OK</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIRMAR -->
+  <section id="confirmDlg" class="overlay">
+    <div class="panel">
+      <h2 id="confirmTitle">Tem certeza?</h2>
+      <p class="reason" id="confirmMsg"></p>
+      <div class="res-buttons">
+        <button class="btn" id="confirmNo">Não</button>
+        <button class="btn danger" id="confirmYes">Sim</button>
       </div>
     </div>
   </section>

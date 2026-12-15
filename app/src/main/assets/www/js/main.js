@@ -25,6 +25,8 @@
     if (id === 'almanac') { Audio.playMusic('musica_menu'); renderAlmanac(); }
     if (id === 'shop') { Audio.playMusic('musica_menu'); renderShop(); }
     if (id === 'ranking') { Audio.playMusic('musica_menu'); renderRanking(); }
+    if (id === 'profiles') { Audio.playMusic('musica_menu'); renderProfiles(); }
+    if (id === 'menu' || id === 'ranking') refreshPlayerName();
   }
   function back() { const prev = history.pop() || 'menu'; show(prev, false); }
   function overlay(id, on) { $('#' + id).classList.toggle('active', !!on); }
@@ -227,13 +229,11 @@
   let rankTab = 'runs';
   $('#tabRuns').addEventListener('click', () => { Audio.on('click'); rankTab = 'runs'; renderRanking(); });
   $('#tabRec').addEventListener('click', () => { Audio.on('click'); rankTab = 'rec'; renderRanking(); });
-  const nameIn = $('#playerName');
-  nameIn.addEventListener('input', () => { save.name = nameIn.value.trim().slice(0, 14); Save.save(); });
-  nameIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') nameIn.blur(); });
+  $('#tabAll').addEventListener('click', () => { Audio.on('click'); rankTab = 'all'; renderRanking(); });
   function renderRanking() {
     $('#tabRuns').classList.toggle('on', rankTab === 'runs');
     $('#tabRec').classList.toggle('on', rankTab === 'rec');
-    nameIn.value = save.name || '';
+    $('#tabAll').classList.toggle('on', rankTab === 'all');
     $('#rankTotal').textContent = fmt(Save.totalScore());
     const levelsDone = Object.keys(save.scores).length;
     $('#rankStats').innerHTML =
@@ -244,14 +244,104 @@
       'Fases com recorde: <b>' + levelsDone + '</b>';
     const list = $('#rankList'); list.innerHTML = '';
     let rows = [];
-    if (rankTab === 'runs') rows = save.runs.map(r => ({ a: (r.name || 'Sucateiro'), b: 'Fase ' + r.lv + ' · ' + (r.won ? '★'.repeat(r.stars) : 'derrota') + ' · ' + r.date, sc: r.score }));
+    if (rankTab === 'all') rows = Save.profiles().map(p => Save.summary(p.id)).sort((a, b) => b.score - a.score)
+      .map(p => ({ a: esc(p.name) + (p.current ? ' <small>(você)</small>' : ''), b: 'Fase ' + Math.min(p.unlocked, CD.TOTAL_LEVELS) + ' · ★ ' + p.stars + ' · ' + fmt(p.kills) + ' bichos', sc: p.score }));
+    else if (rankTab === 'runs') rows = save.runs.map(r => ({ a: esc(r.name || 'Sucateiro'), b: 'Fase ' + r.lv + ' · ' + (r.won ? '★'.repeat(r.stars) : 'derrota') + ' · ' + r.date, sc: r.score }));
     else rows = Object.keys(save.scores).map(k => +k).sort((a, b) => a - b).map(n => ({ a: 'Fase ' + n + ' — ' + CD.LEVELS[n - 1].name, b: '★'.repeat(save.stars[n] || 0), sc: save.scores[n] }));
     if (!rows.length) { list.innerHTML = '<div class="rank-empty">Ainda não tem pontuação. Vai lá esmagar uns bichos! 🪳</div>'; return; }
     rows.forEach((r, i) => {
       const d = document.createElement('div'); d.className = 'rank-row';
-      d.innerHTML = '<span class="pos">' + (rankTab === 'runs' ? (i + 1) + 'º' : '') + '</span><span>' + r.a + '<div class="sub">' + r.b + '</div></span><span></span><span class="sc">' + fmt(r.sc) + '</span>';
+      d.innerHTML = '<span class="pos">' + (rankTab !== 'rec' ? (i + 1) + 'º' : '') + '</span><span>' + r.a + '<div class="sub">' + r.b + '</div></span><span></span><span class="sc">' + fmt(r.sc) + '</span>';
       list.appendChild(d);
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // CONTAS (até 5 jogos salvos)
+  // ---------------------------------------------------------------------------
+  function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function refreshPlayerName() { $$('.pname').forEach(e => { e.textContent = save.name || 'Jogador'; }); }
+  refreshPlayerName();
+
+  let nameCb = null;
+  const nameInput = $('#nameInput');
+  function askName(title, value, cb) {
+    $('#nameTitle').textContent = title;
+    nameInput.value = value || '';
+    nameCb = cb;
+    overlay('nameDlg', true);
+    setTimeout(() => { nameInput.focus(); nameInput.select(); }, 60);
+  }
+  function closeName(ok) {
+    const v = nameInput.value.trim();
+    if (ok && !v) { Audio.on('error'); toast('Escreve um nome!'); return; }
+    overlay('nameDlg', false); nameInput.blur();
+    const cb = nameCb; nameCb = null;
+    if (ok && cb) cb(v);
+  }
+  $('#nameOk').addEventListener('click', () => { Audio.on('click'); closeName(true); });
+  $('#nameCancel').addEventListener('click', () => { Audio.on('click'); closeName(false); });
+  nameInput.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') closeName(true);
+    if (e.key === 'Escape') closeName(false);
+  });
+
+  let confirmCb = null;
+  function askConfirm(title, msg, cb) {
+    $('#confirmTitle').textContent = title; $('#confirmMsg').innerHTML = msg;
+    confirmCb = cb; overlay('confirmDlg', true);
+  }
+  $('#confirmYes').addEventListener('click', () => { overlay('confirmDlg', false); const cb = confirmCb; confirmCb = null; if (cb) cb(); });
+  $('#confirmNo').addEventListener('click', () => { Audio.on('click'); overlay('confirmDlg', false); confirmCb = null; });
+
+  function switchProfile(id) {
+    Save.switchTo(id);
+    try { sessionStorage.setItem('cd-after-switch', '1'); } catch (e) { /* ignora */ }
+    G.location.reload();   // recarrega tudo com o progresso da outra conta
+  }
+  function renderProfiles() {
+    const list = $('#profList'); list.innerHTML = '';
+    for (const p of Save.profiles()) {
+      const sm = Save.summary(p.id);
+      const d = document.createElement('div');
+      d.className = 'prof' + (sm.current ? ' cur' : '');
+      d.innerHTML = '<div class="top"><div class="av">' + (sm.current ? '😎' : '🙂') + '</div><h3>' + esc(sm.name) + '</h3>' + (sm.current ? '<span class="tag">JOGANDO</span>' : '') + '</div>' +
+        '<div class="info">Fase <b>' + Math.min(sm.unlocked, CD.TOTAL_LEVELS) + '</b>/' + CD.TOTAL_LEVELS + ' · ★ <b>' + sm.stars + '</b> · 🪙 <b>' + fmt(sm.coins) + '</b><br>🏆 <b>' + fmt(sm.score) + '</b> pontos · ' + fmt(sm.kills) + ' bichos</div>' +
+        '<div class="acts"></div>';
+      const acts = d.querySelector('.acts');
+      const mk = (cls, html, fn) => { const b = document.createElement('button'); b.className = 'btn small ' + cls; b.innerHTML = html; b.addEventListener('click', fn); acts.appendChild(b); };
+      if (sm.current) mk('primary grow', '▶ Jogar', () => { Audio.on('click'); show('levels'); });
+      else mk('green grow', '👤 Usar esta', () => { Audio.on('click'); switchProfile(p.id); });
+      mk('', '✏️', () => {
+        Audio.on('click');
+        askName('Novo nome', sm.name, (v) => { Save.rename(p.id, v); refreshPlayerName(); renderProfiles(); toast('Agora é ' + v + '!'); });
+      });
+      mk('danger', '🗑', () => {
+        Audio.on('click');
+        askConfirm('Apagar ' + sm.name + '?', 'Todo o progresso dessa conta (fases, estrelas, moedas, poderes e ranking) vai pro ferro-velho <b>para sempre</b>.', () => {
+          Audio.on('smash');
+          const wasCur = sm.current;
+          Save.remove(p.id);
+          if (wasCur) switchProfile(Save.currentId());
+          else { renderProfiles(); toast('Conta apagada.'); }
+        });
+      });
+      list.appendChild(d);
+    }
+    if (Save.canCreate()) {
+      const d = document.createElement('div'); d.className = 'prof empty';
+      d.innerHTML = '➕ Novo jogo<small>(' + Save.profiles().length + '/' + Save.MAX + ' contas)</small>';
+      d.addEventListener('click', () => {
+        Audio.on('click');
+        askName('Nova conta', '', (v) => {
+          const id = Save.create(v);
+          if (!id) { Audio.on('error'); toast('Já tem ' + Save.MAX + ' contas. Apague uma primeiro.'); return; }
+          Audio.on('buy'); switchProfile(id);
+        });
+      });
+      list.appendChild(d);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -773,6 +863,8 @@
   // botão voltar do Android
   function handleBack() {
     if ($('#help').classList.contains('active')) { overlay('help', false); return true; }
+    if ($('#nameDlg').classList.contains('active')) { closeName(false); return true; }
+    if ($('#confirmDlg').classList.contains('active')) { $('#confirmNo').click(); return true; }
     if ($('#intro').classList.contains('active')) { $('#introGo').click(); return true; }
     if ($('#result').classList.contains('active')) { $('#resMenu').click(); return true; }
     if ($('#revive').classList.contains('active')) { $('#reviveNo').click(); return true; }
@@ -819,5 +911,11 @@
     requestAnimationFrame(frame);
   }
   show('menu', false);
+  try {
+    if (sessionStorage.getItem('cd-after-switch')) {
+      sessionStorage.removeItem('cd-after-switch');
+      toast('Bem-vindo(a), ' + (save.name || 'Jogador') + '! 👋', 2600);
+    }
+  } catch (e) { /* ignora */ }
   requestAnimationFrame(frame);
 })(typeof window !== 'undefined' ? window : globalThis);

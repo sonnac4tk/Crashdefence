@@ -271,3 +271,24 @@ body:not(.playing) .toast { left: 50%; top: auto; bottom: 22px; }
   .level-grid { grid-template-columns: repeat(3, 1fr); }
   .ws-tip { display: none; }
 }
+
+/* CONTAS */
+.player-chip { position: absolute; left: max(8px, env(safe-area-inset-left)); top: 8px; z-index: 5; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-chip2 { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub-h { font-size: 0.55em; color: var(--muted); -webkit-text-stroke: 0; text-shadow: none; margin-left: 6px; }
+.prof-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; padding: 10px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left)); overflow-y: auto; align-content: start; touch-action: pan-y; }
+.prof { background: linear-gradient(180deg, #6a4a32, #4a3426); border: 3px solid var(--ink); border-radius: 16px; padding: 8px 10px; box-shadow: 0 4px 0 var(--ink); display: flex; flex-direction: column; gap: 6px; }
+.prof.cur { background: linear-gradient(180deg, #7a6a2a, #4e4220); box-shadow: 0 0 0 3px var(--yellow), 0 4px 0 var(--ink); }
+.prof .top { display: flex; align-items: center; gap: 8px; }
+.prof .av { font-size: 28px; width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.25); border-radius: 50%; }
+.prof h3 { margin: 0; flex: 1; font-size: 18px; color: #fff; text-shadow: 0 2px 0 var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof .tag { font-size: 11px; background: var(--yellow); color: var(--ink); border-radius: 8px; padding: 1px 6px; }
+.prof .info { font-size: 13px; color: var(--muted); font-weight: 400; line-height: 1.35; }
+.prof .info b { color: #fff; }
+.prof .acts { display: flex; gap: 6px; }
+.prof .acts .btn { padding: 5px 8px; font-size: 13px; margin-bottom: 4px; }
+.prof .acts .btn.grow { flex: 1; }
+.prof.empty { align-items: center; justify-content: center; min-height: 120px; border-style: dashed; background: rgba(0,0,0,0.18); box-shadow: none; cursor: pointer; color: var(--muted); font-size: 18px; }
+.name-input { font: inherit; font-size: 20px; font-weight: 700; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 14px; background: #fff8e0; color: var(--ink); width: min(320px, 70vw); text-align: center; user-select: text; -webkit-user-select: text; }
+#nameDlg .panel, #confirmDlg .panel { gap: 10px; align-items: center; }
+.prof.empty small { display: block; font-size: 12px; }

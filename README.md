@@ -16,8 +16,10 @@ nenhum bicho chegar!
   (Chuva de Sucata, Congelador Geral, Turbo nas Armas, Totó o Cachorro Bravo, Ímã de Parafusos, Conserto do
   Barraco, Saco de Parafusos), **extras** (Segunda Chance, Kit Inicial, Caixa de Engrenagens) e **melhorias
   permanentes** (dano, velocidade, alcance, parafusos iniciais e vida do barraco).
+- **Até 5 contas (jogos salvos)** no mesmo aparelho: botão 👤 no canto do menu para criar, trocar, renomear ou
+  apagar. Cada conta tem suas fases, estrelas, moedas, poderes, melhorias e ranking (o save antigo vira a conta 1).
 - **Ranking de pontuação**: cada fase dá pontos (bichos, vida que sobrou, estrelas, ondas chamadas antes). O ranking
-  mostra a pontuação total, as melhores partidas e o recorde de cada fase. Ele fica salvo no aparelho
+  mostra a pontuação total, as melhores partidas, o recorde de cada fase e a disputa **entre as contas** do aparelho. Ele fica salvo no aparelho
   (um ranking online entre jogadores precisaria de um servidor).
 - **20 armas de sucata**, liberadas aos poucos, e **cada uma melhora até o nível 10**.
   No nível 5 ganha um **poder especial** e no nível 10 vira **LENDÁRIA** (base de ouro e +25% de dano).
